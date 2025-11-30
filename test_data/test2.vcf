@@ -1,0 +1,8 @@
+##fileformat=VCFv4.2
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##contig=<ID=Chr1,length=1000>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	A	B	C	D
+Chr1	140	.	TT	AA,CG	.	PASS	.	GT	1/1/1	0/1/2	1/1/2	0/1/1
+Chr1	153	.	A	G,*	.	PASS	.	GT	0/0/0	0/0/1	0/1/1	2/0/0
+Chr1	220	.	C	T,AG	.	PASS	.	GT	0/2/2	2/2/2	1/1/1	0/0/0
+Chr1	235	.	A	T,G	.	PASS	.	GT	././.	.	0/0/1	0/1/2
