@@ -1,5 +1,6 @@
 # vcf2alnfasta
 Convert vcf to (aligned-)FASTA  
+[![DOI](https://zenodo.org/badge/1106889187.svg)](https://doi.org/10.5281/zenodo.17768268)  
 
 ## Brief description
 This is a simple Crystal-program and written under Crystal 1.17.1.  
