@@ -14,7 +14,7 @@ If one or more samples have following alleles, the site is regarded to be indel-
 * spanning or overlapping deletion ( `*` allele)  
 
 Any ploidy is acceptable, and heterozygous sites are written in IUPAC ambiguity codes.  
-Missing allele is written as 'N'* (same length as ref-allele).  
+Missing allele is written as `N`* (same length as ref-allele).  
 If the input is all-site vcf, coded invariant sites are also written in the output.  
 
 ## Installation
