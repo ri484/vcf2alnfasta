@@ -2,12 +2,12 @@
 require "compress/gzip"
 require "option_parser"
 
-VERSION="0.1.0"
+VERSION = "0.1.0"
 
 module Vcf2alnfasta
   extend self
-  
-  # unite nucleotide code. For 1 site of 1 sample. 
+
+  # unite nucleotide code. For 1 site of 1 sample.
   # ex) nuc_unite(Set{'A','T'})  # => 'W'
   def nuc_unite(nuc : Set(Char))
     case nuc
@@ -50,14 +50,14 @@ module Vcf2alnfasta
   # alleles and ref-allele shoud be of the same length.
   def gen_new_allele(ref : String, alleles : Array(String))
     new_nucs = [] of Char
-    i=0
+    i = 0
     ref.chars.each do
       obs_nuc = Set(Char).new
       alleles.each do |allele|
         obs_nuc << allele[i]
       end
       new_nucs << nuc_unite(obs_nuc)
-      i = i + 1
+      i += 1
     end
     return new_nucs.join
   end
@@ -66,54 +66,46 @@ module Vcf2alnfasta
   def is_indel_indiv(ref : String, alleles : Array(String))
     if alleles.includes?("*") # long spanning deletion should be treated as indel, and the column should be discarded.
       return true
-    else
-      allele_length = [] of Int32
-      alleles.each do |allele|
-        allele_length << allele.size
-      end
-      
-      if allele_length.uniq.size == 1 && allele_length.uniq[0] == ref.size
-        return false
-      else
-        return true
-      end
     end
+    allele_length = [] of Int32
+    alleles.each do |allele|
+      allele_length << allele.size
+    end
+    uniq_len = allele_length.uniq
+    return (uniq_len.size != 1 || uniq_len[0] != ref.size)
   end
-  
+
   # generate new column. For multiple sample sets. INPUT: "Strings of vcf line"
   def gen_new_column(line : String)
     rec = line.split
     ref = rec[3]
-    alt = rec[4].split(sep=",")
+    alt = rec[4].split(sep = ",")
     format = rec[9..-1]
 
     new_column = [] of String
 
     # process each sample
     format.each do |sample|
-      gt=sample.split(sep=":")[0].split(/\/|\|/).uniq  # unique allele-indices of sample
+      gt = sample.split(sep = ":")[0].split(/\/|\|/).uniq # unique allele-indices of sample
 
       if gt == ["."] # missing should be "N+"
         new_allele = "N"*ref.size
       else
         alleles = [] of String # Array of alleles (in nucleotide)
         gt.each do |allele|
-          if allele.to_i32 == 0
-            alleles << ref
-          else
-            alleles << alt[allele.to_i32 - 1]
-          end
+          idx = allele.to_i32
+          alleles << (idx == 0 ? ref : alt[idx - 1])
         end
 
         # If the alleles of the sample are indel compared with ref, the column should be discarded.
-        if is_indel_indiv(ref, alleles) == true 
+        if is_indel_indiv(ref, alleles)
           return Array.new(format.size, "")
-        # else, the alleles are in the same length, generate new allele(in iupac)
+          # else, the alleles are in the same length, generate new allele(in iupac)
         else
-          new_allele = gen_new_allele(ref, alleles) 
+          new_allele = gen_new_allele(ref, alleles)
         end
       end
-      
+
       new_column << new_allele
     end
     return new_column
@@ -123,7 +115,7 @@ module Vcf2alnfasta
   # process vcf file
   def process_vcf(file, tmp)
     samples = [] of String
-    
+
     File.each_line(file) do |line|
       if line.starts_with?("#CHROM")
         samples = line.split[9..-1]
@@ -138,7 +130,7 @@ module Vcf2alnfasta
   # process gzvcf vile
   def process_gzvcf(file, tmp)
     samples = [] of String
-    
+
     gz = Compress::Gzip::Reader.new(file)
     gz.each_line do |line|
       if line.starts_with?("#CHROM")
@@ -154,7 +146,7 @@ module Vcf2alnfasta
   # process stdin vcf
   def process_stdin(tmp)
     samples = [] of String
-    
+
     STDIN.each_line do |line|
       if line.starts_with?("#CHROM")
         samples = line.split[9..-1]
@@ -166,16 +158,16 @@ module Vcf2alnfasta
     return samples
   end
 
-    # output
+  # output
   def output(samples : Array(String), tempfile)
     i = 0
     samples.each do |sample|
       print(">", sample, "\n")
       seq = File.each_line(tempfile.path) do |line|
-        print line.split(sep=",")[i]
+        print line.split(sep = ",")[i]
       end
       puts seq
-      i = i + 1
+      i += 1
     end
 
   end
@@ -184,9 +176,9 @@ end
 
 # ARG
 vcf_filepath = ""
-vcf = false
+is_vcf = false
 gzvcf_filepath = ""
-gzvcf = false
+is_gzvcf = false
 
 option_parser = OptionParser.parse do |parser|
   parser.banner = "Usage: vcf2alnfasta --vcf INPUT.vcf > OUTPUT.fa\n        or\n       vcf2alnfasta --gzvcf INPUT.vcf.gz > OUTPUT.fa\n        or\n       cat INPUT.vcf | vcf2alnfasta --vcf - > OUTPUT.fa\n\nConvert vcf to aligned fasta."
@@ -201,11 +193,11 @@ option_parser = OptionParser.parse do |parser|
   end
   parser.on "--vcf vcf", "Path to input vcf. \'-\' for STDIN." do |input|
     vcf_filepath = input
-    vcf = true
+    is_vcf = true
   end
   parser.on "--gzvcf gzvcf", "Path to input gzvcf." do |input|
     gzvcf_filepath = input
-    gzvcf = true
+    is_gzvcf = true
   end
   parser.missing_option do |option_flag|
     STDERR.puts "ERROR: #{option_flag} is missing something."
@@ -223,13 +215,11 @@ end
 # run
 tempfile = File.tempfile("temp")
 begin
-  if vcf == true && gzvcf == false
-    if vcf_filepath == "-"
-        samples = Vcf2alnfasta.process_stdin(tempfile)
-    else
-        samples = Vcf2alnfasta.process_vcf(vcf_filepath, tempfile)
-    end
-  elsif vcf == false && gzvcf == true
+  if is_vcf && !is_gzvcf
+    samples = vcf_filepath == "-" ?
+     Vcf2alnfasta.process_stdin(tempfile):
+     Vcf2alnfasta.process_vcf(vcf_filepath, tempfile)
+  elsif !is_vcf && is_gzvcf
     samples = Vcf2alnfasta.process_gzvcf(gzvcf_filepath, tempfile)
   else
     puts "wrong arguments?"
